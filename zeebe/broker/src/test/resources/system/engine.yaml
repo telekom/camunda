@@ -29,6 +29,12 @@ zeebe:
           redistributionInterval: 60s
           maxBackoffDuration: 20m
         maxProcessDepth: 2000
+        executionLimit:
+          maxActivations: 20
+          retryActivations: 0
+          maxActivationsByType:
+            "service-task": 12
+            "[USER_TASK]": 15
         globalListeners:
           userTask:
             - type: test1

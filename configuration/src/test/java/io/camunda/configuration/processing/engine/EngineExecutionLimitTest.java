@@ -10,6 +10,10 @@ package io.camunda.configuration.processing.engine;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.camunda.configuration.UnifiedConfiguration;
+import io.camunda.configuration.UnifiedConfigurationHelper;
+import io.camunda.configuration.beanoverrides.BrokerBasedPropertiesOverride;
+import io.camunda.configuration.beans.BrokerBasedProperties;
 import io.camunda.configuration.processing.Engine;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -19,6 +23,7 @@ import org.springframework.boot.context.properties.bind.BindException;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 class EngineExecutionLimitTest {
 
@@ -69,6 +74,36 @@ class EngineExecutionLimitTest {
     assertThatThrownBy(() -> bind(source))
         .isInstanceOf(BindException.class)
         .hasRootCauseMessage(PREFIX + property + " must not be negative: -1");
+  }
+
+  @Test
+  void shouldPassUnifiedExecutionLimitsToTheEngine() {
+    // given
+    final var runner =
+        new ApplicationContextRunner()
+            .withUserConfiguration(
+                UnifiedConfiguration.class,
+                BrokerBasedPropertiesOverride.class,
+                UnifiedConfigurationHelper.class)
+            .withPropertyValues(
+                "spring.profiles.active=broker",
+                PREFIX + "max-activations=20",
+                PREFIX + "retry-activations=5",
+                PREFIX + "max-activations-by-type.service-task=12");
+
+    // when / then
+    runner.run(
+        context -> {
+          final var config =
+              context
+                  .getBean(BrokerBasedProperties.class)
+                  .getExperimental()
+                  .getEngine()
+                  .createEngineConfiguration();
+          assertThat(config.getExecutionLimitMaxActivations()).isEqualTo(20);
+          assertThat(config.getExecutionLimitRetryActivations()).isEqualTo(5);
+          assertThat(config.getExecutionLimitMaxActivationsByType()).hasSize(1).containsValue(12);
+        });
   }
 
   private static Engine bind(final MapConfigurationPropertySource source) {

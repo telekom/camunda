@@ -277,6 +277,7 @@ public class BrokerBasedPropertiesOverride {
     populateFromExpression(override, camunda);
     populateFromProcessInstanceCreation(override, camunda);
     populateFromJobs(override, camunda);
+    populateFromExecutionLimit(override, camunda);
     populateFromCaches(override, camunda);
     populateFromMessages(override, camunda);
     populateFromValidators(override, camunda);
@@ -1510,6 +1511,15 @@ public class BrokerBasedPropertiesOverride {
     jobsCfg.setIncludeVariablesInJobCompletedEvent(job.isIncludeVariablesInJobCompletedEvent());
     jobsCfg.setTimeoutCheckerBatchLimit(job.getTimeoutCheckerBatchLimit());
     jobsCfg.setTimeoutCheckerPollingInterval(job.getTimeoutCheckerPollingInterval());
+  }
+
+  private static void populateFromExecutionLimit(
+      final BrokerBasedProperties override, final Camunda camunda) {
+    final var executionLimit = camunda.getProcessing().getEngine().getExecutionLimit();
+    final var executionLimitCfg = override.getExperimental().getEngine().getExecutionLimit();
+    executionLimitCfg.setMaxActivations(executionLimit.getMaxActivations());
+    executionLimitCfg.setRetryActivations(executionLimit.getRetryActivations());
+    executionLimitCfg.setMaxActivationsByType(executionLimit.getMaxActivationsByType());
   }
 
   private static void populateFromSecretResolution(

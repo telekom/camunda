@@ -8,18 +8,52 @@
 package io.camunda.zeebe.broker.system.configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import io.camunda.zeebe.broker.system.configuration.engine.EngineCfg;
 import io.camunda.zeebe.engine.EngineConfiguration;
 import io.camunda.zeebe.engine.GlobalListenerConfiguration;
+import io.camunda.zeebe.protocol.record.value.BpmnElementType;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 final class EngineCfgTest {
 
   public final Map<String, String> environment = new HashMap<>();
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "not-a-type",
+        "PROCESS",
+        "sequence-flow",
+        "UNSPECIFIED",
+        "ad_hoc_sub_process_inner_instance",
+        "multi-instance-body"
+      })
+  void shouldRejectUnknownOrUncountedExecutionLimitType(final String type) {
+    // given
+    final var properties =
+        Map.of(
+            "zeebe.broker.experimental.engine.execution-limit.max-activations-by-type["
+                + type
+                + "]",
+            "5");
+
+    // when / then
+    assertThatIllegalArgumentException()
+        .isThrownBy(
+            () ->
+                TestConfigReader.readConfig("empty", properties)
+                    .getExperimental()
+                    .getEngine()
+                    .createEngineConfiguration())
+        .withMessageContaining("max-activations-by-type[" + type + "]");
+  }
 
   @Test
   void shouldCreateEngineConfigurationFromDefaults() {
@@ -46,6 +80,9 @@ final class EngineCfgTest {
         .isEqualTo(EngineConfiguration.DEFAULT_VALIDATORS_RESULTS_OUTPUT_MAX_SIZE);
     assertThat(configuration.getMaxProcessDepth())
         .isEqualTo(EngineConfiguration.DEFAULT_MAX_PROCESS_DEPTH);
+    assertThat(configuration.getExecutionLimitMaxActivations()).isEqualTo(Integer.MAX_VALUE);
+    assertThat(configuration.getExecutionLimitRetryActivations()).isEqualTo(100);
+    assertThat(configuration.getExecutionLimitMaxActivationsByType()).isEmpty();
     assertThat(configuration.getCommandRedistributionInterval())
         .isEqualTo(EngineConfiguration.DEFAULT_COMMAND_REDISTRIBUTION_INTERVAL);
     assertThat(configuration.getCommandRedistributionMaxBackoff())
@@ -134,6 +171,11 @@ final class EngineCfgTest {
     assertThat(configuration.getJobsTimeoutCheckerBatchLimit()).isEqualTo(1000);
     assertThat(configuration.getValidatorsResultsOutputMaxSize()).isEqualTo(2000);
     assertThat(configuration.getMaxProcessDepth()).isEqualTo(2000);
+    assertThat(configuration.getExecutionLimitMaxActivations()).isEqualTo(20);
+    assertThat(configuration.getExecutionLimitRetryActivations()).isEqualTo(0);
+    assertThat(configuration.getExecutionLimitMaxActivationsByType())
+        .containsExactlyInAnyOrderEntriesOf(
+            Map.of(BpmnElementType.SERVICE_TASK, 12, BpmnElementType.USER_TASK, 15));
     assertThat(configuration.getCommandRedistributionInterval()).isEqualTo(Duration.ofSeconds(60));
     assertThat(configuration.getCommandRedistributionMaxBackoff())
         .isEqualTo(Duration.ofMinutes(20));
