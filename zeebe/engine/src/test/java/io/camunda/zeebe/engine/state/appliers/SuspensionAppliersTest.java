@@ -141,7 +141,8 @@ public class SuspensionAppliersTest {
             processingState.getEventScopeInstanceState(),
             processingState.getMultiInstanceState(),
             mock(BufferedStartMessageEventStateApplier.class),
-            suspensionState);
+            suspensionState,
+            processingState.getExecutionCounterState());
 
     // when
     terminatedApplier.applyState(

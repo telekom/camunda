@@ -11,6 +11,7 @@ import io.camunda.zeebe.engine.state.TypedEventApplier;
 import io.camunda.zeebe.engine.state.instance.ElementInstance;
 import io.camunda.zeebe.engine.state.mutable.MutableElementInstanceState;
 import io.camunda.zeebe.engine.state.mutable.MutableEventScopeInstanceState;
+import io.camunda.zeebe.engine.state.mutable.MutableExecutionCounterState;
 import io.camunda.zeebe.engine.state.mutable.MutableMultiInstanceState;
 import io.camunda.zeebe.engine.state.mutable.MutableSuspensionState;
 import io.camunda.zeebe.protocol.impl.record.value.processinstance.ProcessInstanceRecord;
@@ -36,18 +37,21 @@ final class ProcessInstanceElementTerminatedV3Applier
   private final MutableMultiInstanceState multiInstanceState;
   private final BufferedStartMessageEventStateApplier bufferedStartMessageEventStateApplier;
   private final MutableSuspensionState suspensionState;
+  private final MutableExecutionCounterState executionCounterState;
 
   public ProcessInstanceElementTerminatedV3Applier(
       final MutableElementInstanceState elementInstanceState,
       final MutableEventScopeInstanceState eventScopeInstanceState,
       final MutableMultiInstanceState multiInstanceState,
       final BufferedStartMessageEventStateApplier bufferedStartMessageEventStateApplier,
-      final MutableSuspensionState suspensionState) {
+      final MutableSuspensionState suspensionState,
+      final MutableExecutionCounterState executionCounterState) {
     this.elementInstanceState = elementInstanceState;
     this.eventScopeInstanceState = eventScopeInstanceState;
     this.multiInstanceState = multiInstanceState;
     this.bufferedStartMessageEventStateApplier = bufferedStartMessageEventStateApplier;
     this.suspensionState = suspensionState;
+    this.executionCounterState = executionCounterState;
   }
 
   @Override
@@ -66,6 +70,7 @@ final class ProcessInstanceElementTerminatedV3Applier
       elementInstanceState.removeRuntimeInstructions(key);
       suspensionState.removeSuspensionState(key);
       suspensionState.clearBufferedCommands(key);
+      executionCounterState.removeAll(key);
     }
 
     if (value.getBpmnElementType() == BpmnElementType.PROCESS

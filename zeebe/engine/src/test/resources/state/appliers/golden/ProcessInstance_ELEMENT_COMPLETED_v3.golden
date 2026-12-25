@@ -13,6 +13,7 @@ import io.camunda.zeebe.engine.state.immutable.ProcessState;
 import io.camunda.zeebe.engine.state.instance.ElementInstance;
 import io.camunda.zeebe.engine.state.mutable.MutableElementInstanceState;
 import io.camunda.zeebe.engine.state.mutable.MutableEventScopeInstanceState;
+import io.camunda.zeebe.engine.state.mutable.MutableExecutionCounterState;
 import io.camunda.zeebe.engine.state.mutable.MutableMultiInstanceState;
 import io.camunda.zeebe.engine.state.mutable.MutableVariableState;
 import io.camunda.zeebe.protocol.impl.record.value.processinstance.ProcessInstanceRecord;
@@ -29,6 +30,7 @@ final class ProcessInstanceElementCompletedV3Applier
   private final ProcessState processState;
   private final MutableMultiInstanceState multiInstanceState;
   private final BufferedStartMessageEventStateApplier bufferedStartMessageEventStateApplier;
+  private final MutableExecutionCounterState executionCounterState;
 
   public ProcessInstanceElementCompletedV3Applier(
       final MutableElementInstanceState elementInstanceState,
@@ -36,13 +38,15 @@ final class ProcessInstanceElementCompletedV3Applier
       final MutableVariableState variableState,
       final ProcessState processState,
       final MutableMultiInstanceState multiInstanceState,
-      final BufferedStartMessageEventStateApplier bufferedStartMessageEventStateApplier) {
+      final BufferedStartMessageEventStateApplier bufferedStartMessageEventStateApplier,
+      final MutableExecutionCounterState executionCounterState) {
     this.elementInstanceState = elementInstanceState;
     this.eventScopeInstanceState = eventScopeInstanceState;
     this.variableState = variableState;
     this.processState = processState;
     this.multiInstanceState = multiInstanceState;
     this.bufferedStartMessageEventStateApplier = bufferedStartMessageEventStateApplier;
+    this.executionCounterState = executionCounterState;
   }
 
   @Override
@@ -65,6 +69,7 @@ final class ProcessInstanceElementCompletedV3Applier
 
     if (value.getBpmnElementType() == BpmnElementType.PROCESS) {
       elementInstanceState.removeRuntimeInstructions(key);
+      executionCounterState.removeAll(key);
     }
 
     if (value.getBpmnElementType() == BpmnElementType.PROCESS

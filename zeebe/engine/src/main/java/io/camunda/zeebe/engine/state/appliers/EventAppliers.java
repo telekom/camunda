@@ -446,6 +446,7 @@ public final class EventAppliers implements EventApplier {
     final var bufferedStartMessageEventStateApplier =
         new BufferedStartMessageEventStateApplier(processState, state.getMessageState());
     final var multiInstanceState = state.getMultiInstanceState();
+    final var executionCounterState = state.getExecutionCounterState();
 
     register(
         ProcessInstanceIntent.ELEMENT_ACTIVATING,
@@ -457,11 +458,14 @@ public final class EventAppliers implements EventApplier {
         2,
         new ProcessInstanceElementActivatingV2Applier(
             elementInstanceState, processState, eventScopeInstanceState));
+    final var elementActivatingV3 =
+        new ProcessInstanceElementActivatingV3Applier(
+            elementInstanceState, processState, eventScopeInstanceState);
+    register(ProcessInstanceIntent.ELEMENT_ACTIVATING, 3, elementActivatingV3);
     register(
         ProcessInstanceIntent.ELEMENT_ACTIVATING,
-        3,
-        new ProcessInstanceElementActivatingV3Applier(
-            elementInstanceState, processState, eventScopeInstanceState));
+        4,
+        new ProcessInstanceElementActivatingV4Applier(elementActivatingV3, executionCounterState));
     register(
         ProcessInstanceIntent.ELEMENT_ACTIVATED,
         new ProcessInstanceElementActivatedApplier(elementInstanceState));
@@ -497,7 +501,8 @@ public final class EventAppliers implements EventApplier {
             variableState,
             processState,
             multiInstanceState,
-            bufferedStartMessageEventStateApplier));
+            bufferedStartMessageEventStateApplier,
+            executionCounterState));
     register(
         ProcessInstanceIntent.ELEMENT_TERMINATING,
         new ProcessInstanceElementTerminatingApplier(elementInstanceState));
@@ -525,7 +530,8 @@ public final class EventAppliers implements EventApplier {
             eventScopeInstanceState,
             multiInstanceState,
             bufferedStartMessageEventStateApplier,
-            state.getSuspensionState()));
+            state.getSuspensionState(),
+            executionCounterState));
     register(
         ProcessInstanceIntent.SEQUENCE_FLOW_TAKEN,
         new ProcessInstanceSequenceFlowTakenApplier(elementInstanceState, processState));
