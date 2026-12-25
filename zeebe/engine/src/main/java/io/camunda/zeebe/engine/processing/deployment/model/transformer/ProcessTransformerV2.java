@@ -13,6 +13,7 @@ import io.camunda.zeebe.engine.processing.deployment.model.element.ExecutableCas
 import io.camunda.zeebe.engine.processing.deployment.model.element.ExecutableProcess;
 import io.camunda.zeebe.engine.processing.deployment.model.transformation.ModelElementTransformer;
 import io.camunda.zeebe.engine.processing.deployment.model.transformation.TransformContext;
+import io.camunda.zeebe.engine.processing.deployment.model.transformer.zeebe.ExecutionLimitDefinitionTransformer;
 import io.camunda.zeebe.model.bpmn.instance.Process;
 import io.camunda.zeebe.model.bpmn.instance.SubProcess;
 import io.camunda.zeebe.model.bpmn.instance.zeebe.ZeebeCase;
@@ -47,6 +48,7 @@ public final class ProcessTransformerV2 implements ModelElementTransformer<Proce
     final ExecutableProcess process = context.getCurrentProcess();
     process.setName(
         Optional.ofNullable(element.getName()).map(BufferUtil::wrapString).orElse(EMPTY_BUFFER));
+    process.setExecutionLimit(ExecutionLimitDefinitionTransformer.transform(element));
     transformCase(element, process, context.getExpressionLanguage());
   }
 

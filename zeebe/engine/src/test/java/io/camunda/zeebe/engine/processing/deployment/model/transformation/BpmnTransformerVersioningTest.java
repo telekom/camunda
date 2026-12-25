@@ -15,7 +15,9 @@ import io.camunda.zeebe.el.ExpressionLanguageFactory;
 import io.camunda.zeebe.el.ExpressionLanguageMetrics;
 import io.camunda.zeebe.engine.processing.bpmn.clock.ZeebeFeelEngineClock;
 import io.camunda.zeebe.engine.processing.deployment.model.element.ExecutableFlowElement;
+import io.camunda.zeebe.engine.processing.deployment.model.element.ExecutableFlowNode;
 import io.camunda.zeebe.engine.processing.deployment.model.element.ExecutableProcess;
+import io.camunda.zeebe.engine.processing.deployment.model.element.ExecutionLimit;
 import io.camunda.zeebe.engine.processing.deployment.model.transformer.SignalTransformer;
 import io.camunda.zeebe.model.bpmn.Bpmn;
 import io.camunda.zeebe.model.bpmn.BpmnModelInstance;
@@ -139,6 +141,28 @@ class BpmnTransformerVersioningTest {
   }
 
   @Test
+  void shouldIgnoreExecutionLimitsWhenFlowNodeTransformerIsPinnedToV1() {
+    // given
+    final var model =
+        Bpmn.createExecutableProcess()
+            .zeebeMaxActivations(10)
+            .startEvent()
+            .manualTask("task")
+            .zeebeRetryActivations(2)
+            .endEvent()
+            .done();
+    final var transformer = new BpmnTransformer(expressionLanguage());
+
+    // when
+    final var process =
+        transformer.transformDefinitions(model, Map.of(TransformerSlot.PROCESS, 2)).getFirst();
+
+    // then
+    assertThat(process.getElementById("task", ExecutableFlowNode.class).getExecutionLimit())
+        .isEqualTo(ExecutionLimit.UNSET);
+  }
+
+  @Test
   void shouldReturnOnlyProductionRegisteredVersionsByDefault() {
     // given / when / then — only the real production v2 handlers are registered by default; every
     // other slot stays implicit v1 and is omitted (sparse representation)
@@ -147,6 +171,7 @@ class BpmnTransformerVersioningTest {
             Map.of(
                 TransformerSlot.SERVICE_TASK_JOB_WORKER.id(), 2,
                 TransformerSlot.AD_HOC_SUB_PROCESS.id(), 2,
+                TransformerSlot.FLOW_NODE.id(), 2,
                 TransformerSlot.PROCESS.id(), 2));
   }
 
@@ -167,6 +192,7 @@ class BpmnTransformerVersioningTest {
                 TransformerSlot.SIGNAL.id(), 2,
                 TransformerSlot.SERVICE_TASK_JOB_WORKER.id(), 2,
                 TransformerSlot.AD_HOC_SUB_PROCESS.id(), 2,
+                TransformerSlot.FLOW_NODE.id(), 2,
                 TransformerSlot.PROCESS.id(), 2));
   }
 
@@ -187,6 +213,7 @@ class BpmnTransformerVersioningTest {
                 TransformerSlot.SIGNAL.id(), 2,
                 TransformerSlot.SERVICE_TASK_JOB_WORKER.id(), 2,
                 TransformerSlot.AD_HOC_SUB_PROCESS.id(), 2,
+                TransformerSlot.FLOW_NODE.id(), 2,
                 TransformerSlot.PROCESS.id(), 2));
   }
 
